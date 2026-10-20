@@ -272,6 +272,13 @@ export default function App() {
     showToast(`¡Cocinaste "${recipe.title}"! Se descontaron los ingredientes.`);
   };
 
+  // Reset fridge back to initial items
+  const handleResetFridge = () => {
+    setItems(INITIAL_FOOD_ITEMS);
+    setSelectedItemForDetail(null);
+    showToast('¡Heladera reseteada a los alimentos iniciales!');
+  };
+
   // Count recipes rescuing expiring items
   const dangerousItemNames = items
     .filter((i) => getExpiryInfo(i.expiryDate).status === 'danger')
@@ -489,6 +496,7 @@ export default function App() {
             setConsumptionNotificationConfig(consumption);
             showToast('Preferencias guardadas');
           }}
+          onResetFridge={handleResetFridge}
         />
 
         <CheckFridgeExitModal

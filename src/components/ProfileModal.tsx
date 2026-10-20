@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, User, Bell, Heart, Check, Clock, Sparkles, AlertTriangle, Calendar } from 'lucide-react';
+import { X, User, Bell, Heart, Check, Clock, Sparkles, AlertTriangle, Calendar, RotateCcw } from 'lucide-react';
 import { NonnaLogo } from './NonnaLogo';
 
 interface ProfileModalProps {
@@ -23,6 +23,7 @@ interface ProfileModalProps {
     expiry: { enabled: boolean; time: string; advanceDays: number };
     consumption: { enabled: boolean; time: string; frequency: string };
   }) => void;
+  onResetFridge?: () => void;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -35,14 +36,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   expiryNotificationConfig = { enabled: true, time: '10:30', advanceDays: 0 },
   consumptionNotificationConfig = { enabled: true, time: '20:30', frequency: 'Cena (20:30)' },
   onSaveNotificationConfigs,
+  onResetFridge,
 }) => {
   const [householdMembers, setHouseholdMembers] = useState(2);
   const [name, setName] = useState(profileName || 'Familia');
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   useEffect(() => {
     if (profileName) {
       setName(profileName);
     }
+    setShowResetConfirm(false);
   }, [profileName, isOpen]);
   
   // Expiry notification settings
@@ -330,6 +334,70 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Simular recordatorio de consumo ahora 🍲</span>
                   </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Reset Fridge Action */}
+          <div className="pt-2 border-t border-stone-100">
+            <div className="p-3.5 rounded-2xl bg-rose-50/50 border border-rose-200/70 space-y-2.5">
+              <div className="flex items-start gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200 shadow-2xs">
+                  <RotateCcw className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <span className="font-bold text-stone-900 block leading-tight text-xs">
+                    Resetear heladera
+                  </span>
+                  <span className="text-[10px] text-stone-500 block mt-0.5 leading-snug">
+                    Restablecé el inventario de alimentos a su estado inicial.
+                  </span>
+                </div>
+              </div>
+
+              {!showResetConfirm ? (
+                <button
+                  type="button"
+                  onClick={() => setShowResetConfirm(true)}
+                  className="w-full py-2 px-3 rounded-xl border border-rose-300 bg-white hover:bg-rose-50 text-rose-600 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer active:scale-98 shadow-2xs"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Resetear heladera</span>
+                </button>
+              ) : (
+                <div className="p-3 bg-white rounded-xl border border-rose-300 space-y-2.5 animate-in fade-in duration-150 shadow-xs">
+                  <div className="text-center">
+                    <p className="text-xs font-bold text-stone-900">
+                      ¿Seguro que querés resetear la heladera?
+                    </p>
+                    <p className="text-[10px] text-stone-500 mt-0.5">
+                      Se restablecerán todos los alimentos iniciales en los estantes.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onResetFridge) {
+                          onResetFridge();
+                        }
+                        setShowResetConfirm(false);
+                        onClose();
+                      }}
+                      className="py-2 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer shadow-xs active:scale-95"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Sí, resetear</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowResetConfirm(false)}
+                      className="py-2 px-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
