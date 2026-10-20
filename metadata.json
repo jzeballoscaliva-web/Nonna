@@ -1,0 +1,6 @@
+{
+  "name": "Nonna - Aprovechá tu heladera",
+  "description": "App para aprovechar todo lo que tenés en la heladera antes de que se venza con recetas de la Nonna y cocina zero-waste.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
