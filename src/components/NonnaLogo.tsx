@@ -1,4 +1,5 @@
 import React from 'react';
+import { NONNA_LOGO_DATA_URI } from '../assets/nativeAssets';
 
 interface NonnaLogoProps {
   size?: 'sm' | 'md' | 'lg';
@@ -17,10 +18,9 @@ export const NonnaLogo: React.FC<NonnaLogoProps> = ({ size = 'md', className = '
       } ${className}`}
     >
       <img
-        src="/src/assets/images/nonna_wooden_spoon_logo_1792420169945.jpg"
+        src={NONNA_LOGO_DATA_URI}
         alt="Logo Nonna - Letra N con cuchara de madera humeante"
         className="w-full h-full object-cover scale-110"
-        referrerPolicy="no-referrer"
       />
     </div>
   );

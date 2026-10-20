@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, ChefHat, MessageCircle, Heart, Sparkles, BookOpen } from 'lucide-react';
+import { NONNA_AVATAR_DATA_URI } from '../assets/nativeAssets';
 
 interface NonnaStoryModalProps {
   isOpen: boolean;
@@ -28,7 +29,7 @@ export const NonnaStoryModal: React.FC<NonnaStoryModalProps> = ({
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-full overflow-hidden border border-[#FF5A1F] bg-[#F1EBDB] flex items-center justify-center shrink-0">
               <img
-                src="/src/assets/images/regenerated_image_1792495523925.png"
+                src={NONNA_AVATAR_DATA_URI}
                 alt="Nonna"
                 className="w-full h-full object-cover select-none"
               />
@@ -52,7 +53,7 @@ export const NonnaStoryModal: React.FC<NonnaStoryModalProps> = ({
           {/* Big Beautiful Illustration of the Abuelita */}
           <div className="relative mx-auto w-36 h-36 rounded-full overflow-hidden border-4 border-[#FF5A1F] shadow-[0_12px_30px_rgba(255,90,31,0.25)] bg-[#F1EBDB] group">
             <img
-              src="/src/assets/images/regenerated_image_1792495523925.png"
+              src={NONNA_AVATAR_DATA_URI}
               alt="Cara de la abuelita Nonna"
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
             />

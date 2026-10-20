@@ -3,6 +3,7 @@ import { FoodItem } from '../types';
 import { NONNA_KNOWLEDGE_BASE } from '../data/mockData';
 import { getExpiryInfo } from '../utils/expiry';
 import { X, Send, Sparkles } from 'lucide-react';
+import { NONNA_AVATAR_DATA_URI } from '../assets/nativeAssets';
 
 interface NonnaChatProps {
   items: FoodItem[];
@@ -150,7 +151,7 @@ export const NonnaChat: React.FC<NonnaChatProps> = ({
         {/* Cara de la abuelita */}
         <div className="w-full h-full rounded-full overflow-hidden border-2 border-[#FF5A1F] flex items-center justify-center bg-[#F1EBDB] shadow-inner">
           <img
-            src="/src/assets/images/regenerated_image_1792495523925.png"
+            src={NONNA_AVATAR_DATA_URI}
             alt="Cara de la abuelita"
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110 select-none pointer-events-none"
             draggable={false}
@@ -187,7 +188,7 @@ export const NonnaChat: React.FC<NonnaChatProps> = ({
               <div className="relative shrink-0">
                 <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-[#FF5A1F] shadow-xs bg-[#F1EBDB] flex items-center justify-center">
                   <img
-                    src="/src/assets/images/regenerated_image_1792495523925.png"
+                    src={NONNA_AVATAR_DATA_URI}
                     alt="Cara de la abuelita Nonna"
                     className="w-full h-full object-cover select-none"
                   />
@@ -228,7 +229,7 @@ export const NonnaChat: React.FC<NonnaChatProps> = ({
               <div className="relative shrink-0">
                 <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-[#FF5A1F] bg-[#F1EBDB] shadow-xs flex items-center justify-center">
                   <img
-                    src="/src/assets/images/regenerated_image_1792495523925.png"
+                    src={NONNA_AVATAR_DATA_URI}
                     alt="La Nonna"
                     className="w-full h-full object-cover select-none"
                   />
@@ -254,7 +255,7 @@ export const NonnaChat: React.FC<NonnaChatProps> = ({
                     <div className="relative shrink-0 mt-0.5">
                       <div className="w-7 h-7 rounded-full overflow-hidden border border-[#FF5A1F] flex items-center justify-center bg-[#F1EBDB] shadow-2xs">
                         <img
-                          src="/src/assets/images/regenerated_image_1792495523925.png"
+                          src={NONNA_AVATAR_DATA_URI}
                           alt="Nonna"
                           className="w-full h-full object-cover select-none"
                         />
@@ -289,7 +290,7 @@ export const NonnaChat: React.FC<NonnaChatProps> = ({
                 <div className="relative shrink-0">
                   <div className="w-7 h-7 rounded-full overflow-hidden border border-[#FF5A1F] flex items-center justify-center bg-[#F1EBDB] shadow-2xs">
                     <img
-                      src="/src/assets/images/regenerated_image_1792495523925.png"
+                      src={NONNA_AVATAR_DATA_URI}
                       alt="Nonna"
                       className="w-full h-full object-cover select-none"
                     />

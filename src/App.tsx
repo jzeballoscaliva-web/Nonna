@@ -17,6 +17,7 @@ import { CheckFridgeExitModal } from './components/CheckFridgeExitModal';
 import { NonnaStoryModal } from './components/NonnaStoryModal';
 import { PhotoInputModal } from './components/PhotoInputModal';
 import { NonnaLogo } from './components/NonnaLogo';
+import { NONNA_LOGO_DATA_URI } from './assets/nativeAssets';
 import { getExpiryInfo, getTodayDateString } from './utils/expiry';
 import { Smartphone, Sparkles, X, AlertTriangle } from 'lucide-react';
 
@@ -105,7 +106,7 @@ export default function App() {
         try {
           new Notification('Nonna: ¿Sacaste algo de la heladera?', {
             body: '¿Qué consumiste hoy? Tocá para registrarlo y mantener tu heladera al día.',
-            icon: '/src/assets/images/nonna_wooden_spoon_logo_1792420169945.jpg',
+            icon: NONNA_LOGO_DATA_URI,
           });
         } catch {
           // ignore
@@ -138,7 +139,7 @@ export default function App() {
         try {
           new Notification('Nonna: ¡Alerta de vencimiento!', {
             body: `Tenés alimentos que vencen hoy (${names}). ¡Mirá recetas para aprovecharlos!`,
-            icon: '/src/assets/images/nonna_wooden_spoon_logo_1792420169945.jpg',
+            icon: NONNA_LOGO_DATA_URI,
           });
         } catch {
           // ignore
