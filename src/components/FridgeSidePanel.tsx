@@ -257,6 +257,19 @@ export const FridgeSidePanel: React.FC<FridgeSidePanelProps> = ({
             </div>
           </div>
         </div>
+      ) : items.length === 0 ? (
+        /* Empty fridge prompt */
+        <div className="bg-white/80 rounded-3xl p-5 border border-stone-200/70 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-[#FFF0EB] text-[#FF5A1F] mx-auto flex items-center justify-center text-2xl mb-2.5 shadow-inner">
+            ❄️
+          </div>
+          <h4 className="font-display text-base font-bold text-stone-900 leading-tight">
+            Tu heladera está vacía
+          </h4>
+          <p className="text-xs text-stone-500 mt-1 max-w-xs mx-auto">
+            ¡Lista para empezar! Tocá el botón (+) para cargar tus alimentos de forma manual, por voz o por foto de ticket.
+          </p>
+        </div>
       ) : (
         /* Prompt when no item is selected */
         <div className="bg-white/80 rounded-3xl p-5 border border-stone-200/70 text-center">

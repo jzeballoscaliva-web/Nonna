@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FoodItem, Recipe, StatsData } from './types';
 import { INITIAL_FOOD_ITEMS, INITIAL_RECIPES, INITIAL_STATS } from './data/mockData';
 import { Header } from './components/Header';
@@ -30,7 +30,29 @@ interface ActivePushNotification {
 }
 
 export default function App() {
-  const [items, setItems] = useState<FoodItem[]>(INITIAL_FOOD_ITEMS);
+  const [items, setItems] = useState<FoodItem[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('nonna_food_items');
+      if (saved !== null) {
+        try {
+          return JSON.parse(saved);
+        } catch {
+          // ignore
+        }
+      }
+    }
+    return INITIAL_FOOD_ITEMS;
+  });
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('nonna_food_items', JSON.stringify(items));
+      } catch {
+        // ignore
+      }
+    }
+  }, [items]);
   const [recipes] = useState<Recipe[]>(INITIAL_RECIPES);
   const [stats, setStats] = useState<StatsData>(INITIAL_STATS);
   const [activeTab, setActiveTab] = useState<ActiveTab>('fridge');
@@ -272,11 +294,27 @@ export default function App() {
     showToast(`¡Cocinaste "${recipe.title}"! Se descontaron los ingredientes.`);
   };
 
-  // Reset fridge back to initial items
+  // Reset fridge: delete all loaded products, leaving it completely clean like newly downloaded
   const handleResetFridge = () => {
-    setItems(INITIAL_FOOD_ITEMS);
+    setItems([]);
     setSelectedItemForDetail(null);
-    showToast('¡Heladera reseteada a los alimentos iniciales!');
+    setStats({
+      savedThisMonth: 0,
+      wastedThisMonth: 0,
+      estimatedSavingsPesos: 0,
+      savedKg: 0,
+      avoidedCo2Kg: 0,
+      streakDays: 0,
+      categories: INITIAL_STATS.categories.map((c) => ({ ...c, percentage: 0 })),
+    });
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('nonna_food_items', JSON.stringify([]));
+      } catch {
+        // ignore
+      }
+    }
+    showToast('¡Heladera reseteada! Se eliminaron todos los productos cargados.');
   };
 
   // Count recipes rescuing expiring items
