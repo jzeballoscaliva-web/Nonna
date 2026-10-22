@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChefHat, TrendingUp, Sparkles, Plus, Mic, Camera, Pencil, AlertTriangle, MessageCircle } from 'lucide-react';
+import { ChefHat, TrendingUp, Sparkles, Plus, Mic, Camera, Pencil, AlertTriangle, MessageCircle, BookOpen } from 'lucide-react';
 import { ActiveTab } from './BottomNav';
 
 interface SidebarProps {
@@ -12,6 +12,7 @@ interface SidebarProps {
   onOpenAddModal: () => void;
   onOpenVoiceModal: () => void;
   onOpenPhotoModal: () => void;
+  onOpenOnboarding?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -24,6 +25,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenAddModal,
   onOpenVoiceModal,
   onOpenPhotoModal,
+  onOpenOnboarding,
 }) => {
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
 
@@ -208,8 +210,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       )}
 
-      {/* Nonna Chat Assistant shortcut */}
-      <div className="mt-auto pt-4">
+      {/* Guía de la app & Nonna Chat */}
+      <div className="mt-auto pt-4 space-y-2">
+        {onOpenOnboarding && (
+          <button
+            type="button"
+            onClick={onOpenOnboarding}
+            className="w-full p-2.5 rounded-2xl bg-amber-50/80 hover:bg-amber-100 border border-amber-200/80 text-left transition-colors cursor-pointer flex items-center gap-2.5 group"
+          >
+            <div className="w-7 h-7 rounded-xl bg-[#FF5A1F] text-white flex items-center justify-center text-xs shrink-0 shadow-2xs">
+              <BookOpen className="w-3.5 h-3.5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-stone-900 group-hover:text-[#FF5A1F] transition-colors leading-tight">
+                Guía de la app
+              </p>
+              <p className="text-[10px] text-stone-500 leading-none mt-0.5 truncate">
+                Cómo usar Nonna
+              </p>
+            </div>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={onOpenNonnaChat}

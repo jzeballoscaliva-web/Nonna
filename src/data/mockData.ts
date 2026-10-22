@@ -1,7 +1,26 @@
-import { FoodItem, Recipe, StatsData } from '../types';
+import { FoodItem, Recipe, StatsData, UserPreferences } from '../types';
 import { getDateAfterDays, getTodayDateString } from '../utils/expiry';
 
-export const INITIAL_FOOD_ITEMS: FoodItem[] = [
+export const DEFAULT_USER_PREFERENCES: UserPreferences = {
+  foodPreference: 'Como cualquier cosa',
+  restrictions: ['Ninguna'],
+  specialDiets: ['Ninguna'],
+  habitualShopping: [
+    'Frutas y verduras',
+    'Lácteos',
+    'Huevos',
+    'Panificados',
+    'Pastas y arroz',
+  ],
+  shoppingFrequency: 'Una vez por semana',
+  shoppingDay: 'Sáb',
+};
+
+// Initial food items: The fridge starts completely empty!
+export const INITIAL_FOOD_ITEMS: FoodItem[] = [];
+
+// Sample demo items for optional preview/testing only
+export const SAMPLE_DEMO_ITEMS: FoodItem[] = [
   {
     id: 'item-1',
     name: 'Espinacas frescas',

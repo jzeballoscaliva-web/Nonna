@@ -1,12 +1,43 @@
 import React, { useState, useEffect } from 'react';
-import { X, User, Bell, Heart, Check, Clock, Sparkles, AlertTriangle, Calendar, RotateCcw } from 'lucide-react';
+import {
+  X,
+  User,
+  Bell,
+  Heart,
+  Check,
+  Clock,
+  Sparkles,
+  AlertTriangle,
+  Calendar,
+  RotateCcw,
+  ChevronRight,
+  Users,
+  KeyRound,
+  Copy,
+  Share2,
+  QrCode,
+  Link2,
+  RefreshCw,
+  CheckCircle2,
+  Utensils,
+  ShoppingCart,
+  SlidersHorizontal,
+} from 'lucide-react';
+import QRCode from 'qrcode';
 import { NonnaLogo } from './NonnaLogo';
+import { UserPreferences } from '../types';
 
 interface ProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   profileName?: string;
   onSaveProfileName?: (name: string) => void;
+  familyCode?: string;
+  onUpdateFamilyCode?: (code: string) => void;
+  householdMembers?: number;
+  onUpdateHouseholdMembers?: (count: number) => void;
+  userPreferences?: UserPreferences;
+  onOpenPreferences?: () => void;
   onTriggerTestConsumptionPush?: () => void;
   onTriggerTestExpiryPush?: () => void;
   expiryNotificationConfig?: {
@@ -31,6 +62,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onClose,
   profileName = 'Familia',
   onSaveProfileName,
+  familyCode: propFamilyCode,
+  onUpdateFamilyCode,
+  householdMembers: propHouseholdMembers = 2,
+  onUpdateHouseholdMembers,
+  userPreferences,
+  onOpenPreferences,
   onTriggerTestConsumptionPush,
   onTriggerTestExpiryPush,
   expiryNotificationConfig = { enabled: true, time: '10:30', advanceDays: 0 },
@@ -38,16 +75,123 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onSaveNotificationConfigs,
   onResetFridge,
 }) => {
-  const [householdMembers, setHouseholdMembers] = useState(2);
+  const [householdMembers, setHouseholdMembers] = useState(propHouseholdMembers);
+  const [familyCode, setFamilyCode] = useState(() => {
+    return propFamilyCode || 'NONNA-7429';
+  });
   const [name, setName] = useState(profileName || 'Familia');
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+
+  // Family code sharing state
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [sharedFeedback, setSharedFeedback] = useState(false);
+  const [showQR, setShowQR] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [showJoinInput, setShowJoinInput] = useState(false);
+  const [inputCode, setInputCode] = useState('');
+  const [joinSuccessMessage, setJoinSuccessMessage] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState('');
 
   useEffect(() => {
     if (profileName) {
       setName(profileName);
     }
+    if (propFamilyCode) {
+      setFamilyCode(propFamilyCode);
+    }
+    if (propHouseholdMembers) {
+      setHouseholdMembers(propHouseholdMembers);
+    }
     setShowResetConfirm(false);
-  }, [profileName, isOpen]);
+  }, [profileName, propFamilyCode, propHouseholdMembers, isOpen]);
+
+  // Generate QR code for sharing
+  useEffect(() => {
+    if (!familyCode) return;
+    const origin = typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '';
+    const shareUrl = `${origin}?join_code=${encodeURIComponent(familyCode)}`;
+    QRCode.toDataURL(shareUrl, {
+      width: 220,
+      margin: 1.5,
+      color: {
+        dark: '#292524',
+        light: '#FFFFFF',
+      },
+    })
+      .then((url) => setQrDataUrl(url))
+      .catch((err) => console.error('Error generating QR:', err));
+  }, [familyCode]);
+
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(familyCode);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2200);
+    } catch {
+      // Fallback
+    }
+  };
+
+  const handleShareCode = async () => {
+    const origin = typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '';
+    const shareUrl = `${origin}?join_code=${encodeURIComponent(familyCode)}`;
+    const shareTitle = `Heladera Familiar de ${name || 'Nonna'}`;
+    const shareText = `¡Hola! Sumate a nuestra heladera familiar en Nonna 👵 para coordinar las compras y evitar desperdiciar comida.\n\n🔑 Nuestro código familiar: ${familyCode}\n\nO abrí directo este link:\n${shareUrl}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl,
+        });
+        setSharedFeedback(true);
+        setTimeout(() => setSharedFeedback(false), 2000);
+      } catch {
+        // User cancelled or fallback
+        try {
+          await navigator.clipboard.writeText(shareText);
+          setSharedFeedback(true);
+          setTimeout(() => setSharedFeedback(false), 2000);
+        } catch {
+          // ignore
+        }
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(shareText);
+        setSharedFeedback(true);
+        setTimeout(() => setSharedFeedback(false), 2000);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const handleJoinFamily = () => {
+    const cleaned = inputCode.trim().toUpperCase();
+    if (!cleaned || cleaned.length < 3) {
+      setJoinError('Ingresá un código válido (ej. NONNA-1234)');
+      return;
+    }
+    setFamilyCode(cleaned);
+    if (onUpdateFamilyCode) {
+      onUpdateFamilyCode(cleaned);
+    }
+    setJoinSuccessMessage(`¡Vinculado con éxito a la cuenta familiar "${cleaned}"!`);
+    setShowJoinInput(false);
+    setInputCode('');
+    setJoinError('');
+    setTimeout(() => setJoinSuccessMessage(null), 3500);
+  };
+
+  const handleRegenerateCode = () => {
+    const newCode = `NONNA-${Math.floor(1000 + Math.random() * 9000)}`;
+    setFamilyCode(newCode);
+    if (onUpdateFamilyCode) {
+      onUpdateFamilyCode(newCode);
+    }
+  };
   
   // Expiry notification settings
   const [expiryEnabled, setExpiryEnabled] = useState(expiryNotificationConfig.enabled);
@@ -66,6 +210,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const handleSave = () => {
     if (onSaveProfileName) {
       onSaveProfileName(name.trim() || 'Familia');
+    }
+    if (onUpdateHouseholdMembers) {
+      onUpdateHouseholdMembers(householdMembers);
+    }
+    if (onUpdateFamilyCode) {
+      onUpdateFamilyCode(familyCode);
     }
     if (onSaveNotificationConfigs) {
       onSaveNotificationConfigs({
@@ -163,26 +313,285 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </p>
           </div>
 
-          {/* Household members */}
-          <div>
-            <label className="block font-bold text-stone-700 uppercase tracking-wider text-[10px] mb-1.5">
-              Integrantes en el hogar
-            </label>
-            <div className="flex items-center gap-2">
-              {[1, 2, 3, 4, 5].map((num) => (
+          {/* Guía interactiva de la aplicación */}
+          {/* Preferencias alimentarias y de compras (Configurables) */}
+          <div className="p-3.5 rounded-2xl bg-white border border-stone-200/90 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-orange-100 text-[#FF5A1F] flex items-center justify-center text-xs shadow-2xs">
+                  <Utensils className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-xs text-stone-900 leading-tight">
+                    Preferencias de cocina
+                  </h4>
+                  <p className="text-[10px] text-stone-500">
+                    Estilo, restricciones y hábitos de compra
+                  </p>
+                </div>
+              </div>
+
+              {onOpenPreferences && (
                 <button
-                  key={num}
                   type="button"
-                  onClick={() => setHouseholdMembers(num)}
-                  className={`w-9 h-9 rounded-xl font-bold transition-all ${
-                    householdMembers === num
-                      ? 'bg-[#546538] text-white shadow-xs'
-                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-                  }`}
+                  onClick={() => {
+                    onClose();
+                    onOpenPreferences();
+                  }}
+                  className="py-1.5 px-2.5 rounded-xl bg-[#FF5A1F] hover:bg-[#E44811] text-white font-bold text-[11px] flex items-center gap-1 shadow-2xs transition-all active:scale-95 cursor-pointer"
                 >
-                  {num}
+                  <SlidersHorizontal className="w-3 h-3" />
+                  <span>Editar</span>
                 </button>
-              ))}
+              )}
+            </div>
+
+            {/* Resumen de preferencias activas */}
+            {userPreferences && (
+              <div className="space-y-2 pt-1 text-[11px]">
+                <div className="flex flex-wrap gap-1.5">
+                  {userPreferences.foodPreference && (
+                    <span className="px-2.5 py-1 rounded-lg bg-orange-50 border border-orange-200 text-[#C2410C] font-bold flex items-center gap-1">
+                      <span>🍽️</span>
+                      <span>{userPreferences.foodPreference}</span>
+                    </span>
+                  )}
+                  {userPreferences.restrictions?.filter((r) => r !== 'Ninguna').map((r) => (
+                    <span
+                      key={r}
+                      className="px-2 py-0.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[10px] font-semibold"
+                    >
+                      {r}
+                    </span>
+                  ))}
+                  {userPreferences.specialDiets?.filter((d) => d !== 'Ninguna').map((d) => (
+                    <span
+                      key={d}
+                      className="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold"
+                    >
+                      {d}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Resumen de hábitos de compra */}
+                <div className="p-2 rounded-xl bg-stone-50 border border-stone-200/80 flex items-center justify-between text-[10px] text-stone-600">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <ShoppingCart className="w-3.5 h-3.5 text-[#546538] shrink-0" />
+                    <span className="truncate">Súper: {userPreferences.shoppingFrequency || '1 vez por semana'}</span>
+                    {userPreferences.shoppingDay && (
+                      <span className="font-bold text-stone-800 shrink-0">({userPreferences.shoppingDay})</span>
+                    )}
+                  </div>
+                  <span className="font-bold text-[#FF5A1F] shrink-0 ml-1">
+                    {userPreferences.habitualShopping?.length || 0} categorías
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Household members & Family Sharing Code */}
+          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#FAF8F5] to-[#F5F0E8] border border-amber-200/80 space-y-3.5 shadow-2xs">
+            
+            {/* Header de integrantes con selector numérico */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="font-bold text-stone-800 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-[#546538]" />
+                  <span>Integrantes en el hogar</span>
+                </label>
+                <span className="text-[10px] font-bold text-[#546538] bg-[#F0F4E8] px-2 py-0.5 rounded-full">
+                  {householdMembers} {householdMembers === 1 ? 'persona' : 'personas'}
+                </span>
+              </div>
+              
+              <div className="grid grid-cols-5 gap-1.5">
+                {[1, 2, 3, 4, 5].map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => {
+                      setHouseholdMembers(num);
+                      if (onUpdateHouseholdMembers) onUpdateHouseholdMembers(num);
+                    }}
+                    className={`py-2 rounded-xl font-bold text-xs transition-all cursor-pointer ${
+                      householdMembers === num
+                        ? 'bg-[#546538] text-white shadow-xs scale-102 ring-2 ring-[#546538]/30'
+                        : 'bg-white text-stone-700 hover:bg-stone-100 border border-stone-200/80'
+                    }`}
+                  >
+                    {num === 5 ? '5+' : num}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Tarjeta de Código de Cuenta Familiar */}
+            <div className="p-3 rounded-xl bg-white border border-amber-200 shadow-2xs space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-[#FF5A1F]" />
+                    <span className="font-bold text-stone-900 text-xs">Código familiar para compartir</span>
+                  </div>
+                  <p className="text-[10px] text-stone-500 mt-0.5 leading-snug">
+                    Compartilo con tu familia para que todos tengan la misma cuenta y heladera sincronizada.
+                  </p>
+                </div>
+                <span className="text-[9px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Misma cuenta
+                </span>
+              </div>
+
+              {/* Banner de feedback si se unió a otra cuenta */}
+              {joinSuccessMessage && (
+                <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold flex items-center gap-1.5 animate-in fade-in duration-200">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>{joinSuccessMessage}</span>
+                </div>
+              )}
+
+              {/* Display del Código con botones de acción */}
+              <div className="flex items-center gap-2 bg-[#FFF8F3] border border-[#FF5A1F]/30 p-2 rounded-xl">
+                <div className="flex-1 min-w-0 pl-1">
+                  <span className="text-[9px] uppercase tracking-wider text-stone-400 font-bold block">
+                    Código de tu familia:
+                  </span>
+                  <span className="font-mono font-black text-sm sm:text-base text-[#FF5A1F] tracking-widest select-all">
+                    {familyCode}
+                  </span>
+                </div>
+
+                {/* Botón Copiar */}
+                <button
+                  type="button"
+                  onClick={handleCopyCode}
+                  className="px-2.5 py-1.5 rounded-lg bg-white border border-[#FF5A1F]/30 hover:bg-orange-50 text-stone-700 text-xs font-bold flex items-center gap-1 transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0"
+                  title="Copiar código al portapapeles"
+                >
+                  {copiedCode ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="text-[11px] text-emerald-700 font-bold">¡Copiado!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-stone-600" />
+                      <span className="text-[11px]">Copiar</span>
+                    </>
+                  )}
+                </button>
+
+                {/* Botón Compartir */}
+                <button
+                  type="button"
+                  onClick={handleShareCode}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#FF5A1F] hover:bg-[#E44811] text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0"
+                  title="Compartir por WhatsApp o enlace"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span className="text-[11px]">{sharedFeedback ? '¡Listo!' : 'Compartir'}</span>
+                </button>
+              </div>
+
+              {/* Acciones secundarias: Código QR & Unirse a otro código */}
+              <div className="flex items-center justify-between pt-1 border-t border-stone-100 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setShowQR(!showQR)}
+                  className="text-[#FF5A1F] hover:text-[#E44811] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  <span>{showQR ? 'Ocultar QR' : 'Escanear QR'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowJoinInput(!showJoinInput);
+                    setJoinError('');
+                  }}
+                  className="text-[#546538] hover:text-[#3E4B28] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <Link2 className="w-3.5 h-3.5" />
+                  <span>{showJoinInput ? 'Cerrar' : 'Unirse con código'}</span>
+                </button>
+              </div>
+
+              {/* Vista expandible de Código QR para escanear en persona */}
+              {showQR && (
+                <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 text-center space-y-2 animate-in fade-in duration-200">
+                  <p className="text-[10px] text-stone-600 font-medium">
+                    Escaneá con la cámara de otro celular para abrir directo la misma heladera:
+                  </p>
+                  <div className="flex justify-center py-1">
+                    {qrDataUrl ? (
+                      <img
+                        src={qrDataUrl}
+                        alt={`QR para cuenta familiar ${familyCode}`}
+                        className="w-36 h-36 rounded-xl shadow-xs border border-stone-200 bg-white p-1.5"
+                      />
+                    ) : (
+                      <div className="w-36 h-36 bg-white rounded-xl flex items-center justify-center text-xs text-stone-400">
+                        Generando QR...
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-stone-500 font-mono">
+                    Código: <span className="font-bold text-[#FF5A1F]">{familyCode}</span>
+                  </p>
+                </div>
+              )}
+
+              {/* Vista expandible para unirse con el código de otro familiar */}
+              {showJoinInput && (
+                <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2 animate-in fade-in duration-200">
+                  <label className="block text-[10px] font-bold text-stone-700 uppercase tracking-wider">
+                    Ingresar código de tu familiar
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={inputCode}
+                      onChange={(e) => {
+                        setInputCode(e.target.value.toUpperCase());
+                        setJoinError('');
+                      }}
+                      placeholder="Ej. NONNA-8492"
+                      maxLength={18}
+                      className="flex-1 px-2.5 py-1.5 text-xs font-mono font-bold bg-white border border-stone-300 rounded-lg focus:border-[#FF5A1F] focus:outline-none uppercase"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleJoinFamily}
+                      className="px-3 py-1.5 rounded-lg bg-[#546538] hover:bg-[#3E4B28] text-white font-bold text-xs cursor-pointer active:scale-95 shadow-2xs"
+                    >
+                      Unirme
+                    </button>
+                  </div>
+                  {joinError && (
+                    <p className="text-[10px] font-bold text-rose-600">{joinError}</p>
+                  )}
+                  <p className="text-[10px] text-stone-500 leading-snug">
+                    Al ingresar el código, se vinculará tu dispositivo a la cuenta de tu familia para compartir los mismos productos.
+                  </p>
+                </div>
+              )}
+
+              {/* Botón sutil para regenerar nuevo código si lo requiere */}
+              <div className="flex justify-end pt-0.5">
+                <button
+                  type="button"
+                  onClick={handleRegenerateCode}
+                  className="text-[10px] text-stone-400 hover:text-stone-600 flex items-center gap-1 cursor-pointer transition-colors"
+                  title="Generar un nuevo código familiar aleatorio"
+                >
+                  <RefreshCw className="w-2.5 h-2.5" />
+                  <span>Nuevo código aleatorio</span>
+                </button>
+              </div>
             </div>
           </div>
 

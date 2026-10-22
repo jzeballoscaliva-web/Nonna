@@ -75,6 +75,20 @@ export const FridgeView: React.FC<FridgeViewProps> = ({
               </button>
             )}
           </div>
+        ) : items.length === 0 ? (
+          <div className="rounded-xl bg-orange-50/95 border border-orange-200/90 px-3 py-2 text-[#C2410C] flex items-center justify-between text-xs font-semibold shadow-2xs animate-in fade-in duration-200">
+            <div className="flex items-center gap-2 min-w-0 pr-2">
+              <Sparkles className="w-4 h-4 text-[#FF5A1F] shrink-0 animate-pulse" />
+              <span className="truncate">Heladera vacía · ¡Lista para cargar tus compras!</span>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenAddModal}
+              className="text-[11px] font-bold bg-[#FF5A1F] text-white px-2.5 py-1 rounded-lg hover:bg-[#E44811] transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0"
+            >
+              + Cargar
+            </button>
+          </div>
         ) : (
           <div className="rounded-xl bg-emerald-50/90 border border-emerald-200/80 px-3 py-2 text-emerald-800 flex items-center justify-between text-xs font-semibold shadow-2xs">
             <div className="flex items-center gap-2">

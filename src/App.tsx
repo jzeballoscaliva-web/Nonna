@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { FoodItem, Recipe, StatsData } from './types';
-import { INITIAL_FOOD_ITEMS, INITIAL_RECIPES, INITIAL_STATS } from './data/mockData';
+import { FoodItem, Recipe, StatsData, UserPreferences } from './types';
+import { INITIAL_FOOD_ITEMS, SAMPLE_DEMO_ITEMS, INITIAL_RECIPES, INITIAL_STATS, DEFAULT_USER_PREFERENCES } from './data/mockData';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { FridgeSidePanel } from './components/FridgeSidePanel';
@@ -16,6 +16,7 @@ import { ProfileModal } from './components/ProfileModal';
 import { CheckFridgeExitModal } from './components/CheckFridgeExitModal';
 import { NonnaStoryModal } from './components/NonnaStoryModal';
 import { PhotoInputModal } from './components/PhotoInputModal';
+import { OnboardingModal } from './components/OnboardingModal';
 import { NonnaLogo } from './components/NonnaLogo';
 import { NONNA_LOGO_DATA_URI } from './assets/nativeAssets';
 import { getExpiryInfo, getTodayDateString } from './utils/expiry';
@@ -32,6 +33,12 @@ interface ActivePushNotification {
 export default function App() {
   const [items, setItems] = useState<FoodItem[]>(() => {
     if (typeof window !== 'undefined') {
+      // One-time clear of previous mock items to ensure fridge starts completely empty
+      if (!localStorage.getItem('nonna_fridge_empty_initialized_v2')) {
+        localStorage.removeItem('nonna_food_items');
+        localStorage.setItem('nonna_fridge_empty_initialized_v2', 'true');
+        return [];
+      }
       const saved = localStorage.getItem('nonna_food_items');
       if (saved !== null) {
         try {
@@ -41,13 +48,19 @@ export default function App() {
         }
       }
     }
-    return INITIAL_FOOD_ITEMS;
+    // Starts 100% empty
+    return [];
   });
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('nonna_food_items', JSON.stringify(items));
+        if ('BroadcastChannel' in window) {
+          const channel = new BroadcastChannel('nonna_family_sync_channel');
+          channel.postMessage({ type: 'SYNC_ITEMS', items });
+          channel.close();
+        }
       } catch {
         // ignore
       }
@@ -66,6 +79,43 @@ export default function App() {
   const [isFridgeExitModalOpen, setIsFridgeExitModalOpen] = useState(false);
   const [isNonnaStoryOpen, setIsNonnaStoryOpen] = useState(false);
   const [isNonnaChatOpen, setIsNonnaChatOpen] = useState(false);
+
+  // Onboarding flow (opens automatically on first use)
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const completed = localStorage.getItem('nonna_onboarding_completed');
+      return !completed; // open automatically on first use
+    }
+    return false;
+  });
+  const [isOnboardingEditing, setIsOnboardingEditing] = useState(false);
+
+  // User dietary & shopping preferences (saved in localStorage)
+  const [userPreferences, setUserPreferences] = useState<UserPreferences>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('nonna_user_preferences');
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch {
+          // ignore
+        }
+      }
+    }
+    return DEFAULT_USER_PREFERENCES;
+  });
+
+  const handleSavePreferences = (newPrefs: UserPreferences) => {
+    setUserPreferences(newPrefs);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('nonna_user_preferences', JSON.stringify(newPrefs));
+      } catch {
+        // ignore
+      }
+    }
+    showToast('Preferencias alimentarias guardadas');
+  };
 
   // Push notification state
   const [activePushNotification, setActivePushNotification] = useState<ActivePushNotification | null>(null);
@@ -91,12 +141,57 @@ export default function App() {
     return 'Familia';
   });
 
+  // Family account code (shared across members)
+  const [familyCode, setFamilyCode] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('nonna_family_code');
+      if (saved) return saved;
+      const initial = `NONNA-${Math.floor(1000 + Math.random() * 9000)}`;
+      localStorage.setItem('nonna_family_code', initial);
+      return initial;
+    }
+    return 'NONNA-7429';
+  });
+
+  // Household members count
+  const [householdMembers, setHouseholdMembers] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('nonna_household_members');
+      if (saved) return parseInt(saved, 10) || 2;
+    }
+    return 2;
+  });
+
   const handleSaveProfileName = (newName: string) => {
     const val = newName.trim() || 'Familia';
     setProfileName(val);
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('nonna_profile_name', val);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const handleUpdateFamilyCode = (newCode: string) => {
+    const val = newCode.trim().toUpperCase();
+    setFamilyCode(val);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('nonna_family_code', val);
+      } catch {
+        // ignore
+      }
+    }
+    showToast(`Cuenta familiar sincronizada: ${val}`);
+  };
+
+  const handleUpdateHouseholdMembers = (count: number) => {
+    setHouseholdMembers(count);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('nonna_household_members', count.toString());
       } catch {
         // ignore
       }
@@ -112,6 +207,42 @@ export default function App() {
       setToastMessage(null);
     }, 3200);
   };
+
+  // Automatic join via shared URL link (?join_code=XYZ or ?codigo=XYZ)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const codeFromUrl = params.get('join_code') || params.get('codigo');
+      if (codeFromUrl) {
+        const cleaned = codeFromUrl.trim().toUpperCase();
+        setFamilyCode(cleaned);
+        localStorage.setItem('nonna_family_code', cleaned);
+        showToast(`¡Te uniste a la cocina familiar con el código ${cleaned}!`);
+        // Remove query param from browser address bar smoothly
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Real-time synchronization across browser tabs/windows
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('BroadcastChannel' in window)) return;
+    const channel = new BroadcastChannel('nonna_family_sync_channel');
+
+    channel.onmessage = (event) => {
+      if (event.data?.type === 'SYNC_ITEMS' && Array.isArray(event.data.items)) {
+        setItems(event.data.items);
+      }
+    };
+
+    return () => {
+      channel.close();
+    };
+  }, []);
 
   // Trigger consumption push notification
   const triggerConsumptionPush = () => {
@@ -317,6 +448,13 @@ export default function App() {
     showToast('¡Heladera reseteada! Se eliminaron todos los productos cargados.');
   };
 
+  // Optional: Load sample items for demonstration
+  const handleLoadSampleData = () => {
+    setItems(SAMPLE_DEMO_ITEMS);
+    setSelectedItemForDetail(null);
+    showToast('¡Alimentos de ejemplo cargados en la heladera!');
+  };
+
   // Count recipes rescuing expiring items
   const dangerousItemNames = items
     .filter((i) => getExpiryInfo(i.expiryDate).status === 'danger')
@@ -424,6 +562,7 @@ export default function App() {
           onOpenAddModal={() => setIsAddModalOpen(true)}
           onOpenVoiceModal={() => setIsVoiceModalOpen(true)}
           onOpenPhotoModal={() => setIsPhotoModalOpen(true)}
+          onOpenOnboarding={() => setIsOnboardingOpen(true)}
         />
 
         {/* Main Content: Takes the rest of the screen width (not a narrow phone column) */}
@@ -466,6 +605,7 @@ export default function App() {
                 recipes={recipes}
                 items={items}
                 onCookRecipe={handleCookRecipe}
+                showToast={showToast}
               />
             </div>
           )}
@@ -525,6 +665,10 @@ export default function App() {
           onClose={() => setIsProfileModalOpen(false)}
           profileName={profileName}
           onSaveProfileName={handleSaveProfileName}
+          familyCode={familyCode}
+          onUpdateFamilyCode={handleUpdateFamilyCode}
+          householdMembers={householdMembers}
+          onUpdateHouseholdMembers={handleUpdateHouseholdMembers}
           onTriggerTestConsumptionPush={triggerConsumptionPush}
           onTriggerTestExpiryPush={triggerExpiryPush}
           expiryNotificationConfig={expiryNotificationConfig}
@@ -535,6 +679,11 @@ export default function App() {
             showToast('Preferencias guardadas');
           }}
           onResetFridge={handleResetFridge}
+          userPreferences={userPreferences}
+          onOpenPreferences={() => {
+            setIsOnboardingEditing(true);
+            setIsOnboardingOpen(true);
+          }}
         />
 
         <CheckFridgeExitModal
@@ -552,6 +701,18 @@ export default function App() {
             setIsNonnaStoryOpen(false);
             setIsNonnaChatOpen(true);
           }}
+        />
+
+        {/* Flujo de onboarding y configuración de preferencias */}
+        <OnboardingModal
+          isOpen={isOnboardingOpen}
+          onClose={() => {
+            setIsOnboardingOpen(false);
+            setIsOnboardingEditing(false);
+          }}
+          initialPreferences={userPreferences}
+          onSavePreferences={handleSavePreferences}
+          isEditing={isOnboardingEditing}
         />
       </div>
   );

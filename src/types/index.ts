@@ -81,3 +81,57 @@ export interface ChatMessage {
     label: string;
   };
 }
+
+export type FoodPreference = 'Como cualquier cosa' | 'Vegetariano' | 'Vegano' | 'Pescetariano';
+
+export type FoodRestriction =
+  | 'Sin gluten (celíaco)'
+  | 'Sin lactosa'
+  | 'Apto embarazadas'
+  | 'Diabetes'
+  | 'Sin frutos secos'
+  | 'Sin huevo'
+  | 'Sin mariscos'
+  | 'Bajo en sodio / hipertensión'
+  | 'Ninguna';
+
+export type SpecialDiet =
+  | 'Keto'
+  | 'Low carb'
+  | 'Alta en proteína'
+  | 'Mediterránea'
+  | 'Sin azúcar agregada'
+  | 'Ninguna';
+
+export type ShoppingCategory =
+  | 'Frutas y verduras'
+  | 'Carnes'
+  | 'Pescados'
+  | 'Lácteos'
+  | 'Huevos'
+  | 'Panificados'
+  | 'Fiambres'
+  | 'Legumbres y cereales'
+  | 'Pastas y arroz'
+  | 'Congelados'
+  | 'Bebidas'
+  | 'Snacks y dulces';
+
+export type ShoppingFrequency =
+  | 'Todos los días'
+  | '2–3 veces por semana'
+  | 'Una vez por semana'
+  | 'Cada 2 semanas'
+  | 'Una vez al mes';
+
+export type ShoppingDay = 'Lun' | 'Mar' | 'Mié' | 'Jue' | 'Vie' | 'Sáb' | 'Dom' | 'No tengo un día fijo';
+
+export interface UserPreferences {
+  foodPreference: FoodPreference | null;
+  restrictions: FoodRestriction[];
+  specialDiets: SpecialDiet[];
+  habitualShopping: ShoppingCategory[];
+  shoppingFrequency: ShoppingFrequency | null;
+  shoppingDay: ShoppingDay | null;
+}
+
