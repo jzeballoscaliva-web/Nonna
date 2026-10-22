@@ -14,6 +14,7 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   ],
   shoppingFrequency: 'Una vez por semana',
   shoppingDay: 'Sáb',
+  dataSharingConsent: null,
 };
 
 // Initial food items: The fridge starts completely empty!

@@ -89,6 +89,7 @@ export default function App() {
     return false;
   });
   const [isOnboardingEditing, setIsOnboardingEditing] = useState(false);
+  const [onboardingPhase, setOnboardingPhase] = useState<'preferences' | 'consent' | 'tutorial'>('preferences');
 
   // User dietary & shopping preferences (saved in localStorage)
   const [userPreferences, setUserPreferences] = useState<UserPreferences>(() => {
@@ -683,6 +684,13 @@ export default function App() {
           userPreferences={userPreferences}
           onOpenPreferences={() => {
             setIsOnboardingEditing(true);
+            setOnboardingPhase('preferences');
+            setIsOnboardingOpen(true);
+          }}
+          onSavePreferences={handleSavePreferences}
+          onOpenTutorial={() => {
+            setIsOnboardingEditing(false);
+            setOnboardingPhase('tutorial');
             setIsOnboardingOpen(true);
           }}
         />
@@ -710,10 +718,12 @@ export default function App() {
           onClose={() => {
             setIsOnboardingOpen(false);
             setIsOnboardingEditing(false);
+            setOnboardingPhase('preferences');
           }}
           initialPreferences={userPreferences}
           onSavePreferences={handleSavePreferences}
           isEditing={isOnboardingEditing}
+          initialPhase={onboardingPhase}
         />
       </div>
   );

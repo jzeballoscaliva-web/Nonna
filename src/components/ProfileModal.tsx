@@ -22,6 +22,9 @@ import {
   Utensils,
   ShoppingCart,
   SlidersHorizontal,
+  Lock,
+  ShieldCheck,
+  BookOpen,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { NonnaLogo } from './NonnaLogo';
@@ -38,6 +41,8 @@ interface ProfileModalProps {
   onUpdateHouseholdMembers?: (count: number) => void;
   userPreferences?: UserPreferences;
   onOpenPreferences?: () => void;
+  onSavePreferences?: (prefs: UserPreferences) => void;
+  onOpenTutorial?: () => void;
   onTriggerTestConsumptionPush?: () => void;
   onTriggerTestExpiryPush?: () => void;
   expiryNotificationConfig?: {
@@ -68,6 +73,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onUpdateHouseholdMembers,
   userPreferences,
   onOpenPreferences,
+  onSavePreferences,
+  onOpenTutorial,
   onTriggerTestConsumptionPush,
   onTriggerTestExpiryPush,
   expiryNotificationConfig = { enabled: true, time: '10:30', advanceDays: 0 },
@@ -388,6 +395,98 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   </span>
                 </div>
               </div>
+            )}
+          </div>
+
+          {/* Financiamiento & Privacidad de Datos */}
+          <div className="p-3.5 rounded-2xl bg-white border border-stone-200/90 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-orange-100 text-[#FF5A1F] flex items-center justify-center text-xs shadow-2xs">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-xs text-stone-900 leading-tight">
+                    ¿Quéres ayudar a que NONNA sea gratis?
+                  </h4>
+                  <p className="text-[10px] text-stone-500">
+                    Transparencia y privacidad de datos
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-stone-700 leading-relaxed">
+              Podemos compartir información sobre tus hábitos de compra (por ejemplo, qué categorías de productos comprás y con qué frecuencia) con empresas. Esto en parte es lo que financia la app.
+            </p>
+
+            <div className="p-2.5 rounded-xl bg-orange-50/70 border border-orange-200/90 text-[#C2410C] text-[10px] font-semibold leading-relaxed flex items-start gap-2">
+              <Lock className="w-3.5 h-3.5 text-[#FF5A1F] shrink-0 mt-0.5" />
+              <span>
+                [Tus datos se comparten de forma anónima, sin tu nombre ni datos que te identifiquen.]
+              </span>
+            </div>
+
+            <p className="text-[10px] text-stone-500 leading-snug">
+              Es opcional: podés usar la app igual si no aceptás y también podés cambiar de opinión cuando quieras.
+            </p>
+
+            {/* Botones (mismo tamaño y peso visual) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  if (onSavePreferences && userPreferences) {
+                    onSavePreferences({
+                      ...userPreferences,
+                      dataSharingConsent: true,
+                    });
+                  }
+                }}
+                className={`p-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  userPreferences?.dataSharingConsent === true
+                    ? 'bg-[#FF5A1F] text-white border-2 border-[#FF5A1F] shadow-xs'
+                    : 'bg-white hover:bg-orange-50 text-stone-700 border-2 border-stone-200'
+                }`}
+              >
+                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span className="leading-tight">Sí, acepto compartir mis datos</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (onSavePreferences && userPreferences) {
+                    onSavePreferences({
+                      ...userPreferences,
+                      dataSharingConsent: false,
+                    });
+                  }
+                }}
+                className={`p-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  userPreferences?.dataSharingConsent === false
+                    ? 'bg-stone-800 text-white border-2 border-stone-800 shadow-xs'
+                    : 'bg-white hover:bg-stone-100 text-stone-700 border-2 border-stone-200'
+                }`}
+              >
+                <X className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span className="leading-tight">No, gracias</span>
+              </button>
+            </div>
+
+            {/* Botón para ver mini tutorial de cómo usar la app */}
+            {onOpenTutorial && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenTutorial();
+                }}
+                className="w-full py-2 px-3 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-700 font-bold text-[11px] flex items-center justify-center gap-2 transition-colors cursor-pointer mt-1"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[#FF5A1F]" />
+                <span>Ver mini tutorial de cómo usar la app</span>
+              </button>
             )}
           </div>
 
