@@ -622,6 +622,7 @@ export default function App() {
         <NonnaChat
           items={items}
           onOpenRecipes={() => setActiveTab('recipes')}
+          onOpenAdd={() => setIsAddModalOpen(true)}
           isOpenExternal={isNonnaChatOpen}
           onOpenExternal={() => setIsNonnaChatOpen(true)}
           onCloseExternal={() => setIsNonnaChatOpen(false)}
