@@ -330,13 +330,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     }
   };
 
-  // Handling acceptance of Terms & Conditions + optional anonymous data program
+  // Handling acceptance of Terms & Conditions
   const handleAcceptTermsAndContinue = () => {
     if (!termsAccepted) return;
     const updated: UserPreferences = {
       ...prefs,
       termsAccepted: true,
-      dataSharingConsent: prefs.dataSharingConsent ?? false,
     };
     setPrefs(updated);
     savePreferencesToStorage(updated);
@@ -817,7 +816,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               </div>
 
               {/* Scrollable Legal Document Container (13 puntos completos) */}
-              <div className="p-4 rounded-2xl bg-white border border-[#EFE7D8] shadow-xs max-h-[38vh] overflow-y-auto space-y-4 text-xs text-stone-700 leading-relaxed">
+              <div className="p-4 rounded-2xl bg-white border border-[#EFE7D8] shadow-xs max-h-[48vh] overflow-y-auto space-y-4 text-xs text-stone-700 leading-relaxed">
                 {TERMS_AND_CONDITIONS_SECTIONS.map((sec) => (
                   <div key={sec.number} className="space-y-1.5">
                     <h4 className="font-bold text-stone-900 text-xs sm:text-[13px]">
@@ -840,22 +839,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                         ))}
                       </ul>
                     )}
-
-                    {sec.subsection && (
-                      <div className="mt-2 p-3 rounded-xl bg-orange-50/60 border border-orange-200/80 space-y-1.5">
-                        <h5 className="font-bold text-[#C2410C] text-xs">
-                          {sec.subsection.title}
-                        </h5>
-                        <ul className="space-y-1 pl-1">
-                          {sec.subsection.bullets.map((sb, sbIdx) => (
-                            <li key={sbIdx} className="flex items-start gap-1.5 text-stone-700">
-                              <span className="text-[#FF5A1F] font-bold shrink-0">•</span>
-                              <span>{sb}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
                   </div>
                 ))}
               </div>
@@ -864,7 +847,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <button
                 type="button"
                 onClick={() => setTermsAccepted((prev) => !prev)}
-                className={`w-full p-3 rounded-2xl text-left border-2 transition-all flex items-start gap-3 cursor-pointer active:scale-99 ${
+                className={`w-full p-3.5 rounded-2xl text-left border-2 transition-all flex items-start gap-3 cursor-pointer active:scale-99 ${
                   termsAccepted
                     ? 'bg-white border-[#546538] shadow-xs ring-2 ring-[#546538]/15'
                     : 'bg-white border-stone-300 hover:border-[#FF5A1F]/60'
@@ -884,61 +867,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     Acepto los Términos y Condiciones y la Política de Privacidad
                   </span>
                   <span className="text-[11px] text-stone-500">
-                    Incluye el tratamiento de preferencias alimentarias y restricciones indicadas para adaptar recetas y avisos.
+                    Al aceptar, podés continuar al mini tutorial y comenzar a usar NONNA.
                   </span>
                 </div>
               </button>
-
-              {/* Programa opcional Punto 7: "¿Querés ayudar a que NONA sea gratis?" */}
-              <div className="p-3 rounded-2xl bg-white/90 border border-[#EFE7D8] space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-xs text-stone-800">
-                    Programa opcional: "¿Querés ayudar a que NONA sea gratis?"
-                  </span>
-                  <span className="text-[10px] font-bold text-[#546538] bg-[#F0F4E8] px-2 py-0.5 rounded-full shrink-0">
-                    Voluntario
-                  </span>
-                </div>
-                <p className="text-[11px] text-stone-500 leading-snug">
-                  Datos agregados y anónimos sin tu nombre (Punto 7). Podés cambiarlo cuando quieras desde Configuración.
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPrefs((prev) => ({
-                        ...prev,
-                        dataSharingConsent: true,
-                      }))
-                    }
-                    className={`p-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer border-2 ${
-                      prefs.dataSharingConsent === true
-                        ? 'bg-[#FF5A1F] text-white border-[#FF5A1F] shadow-xs'
-                        : 'bg-white hover:bg-orange-50 text-stone-800 border-stone-200 hover:border-[#FF5A1F]'
-                    }`}
-                  >
-                    <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                    <span>Sí, acepto</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPrefs((prev) => ({
-                        ...prev,
-                        dataSharingConsent: false,
-                      }))
-                    }
-                    className={`p-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer border-2 ${
-                      prefs.dataSharingConsent === false
-                        ? 'bg-stone-800 text-white border-stone-800 shadow-xs'
-                        : 'bg-white hover:bg-stone-100 text-stone-800 border-stone-200 hover:border-stone-400'
-                    }`}
-                  >
-                    <X className="w-3.5 h-3.5 stroke-[2.5]" />
-                    <span>No, gracias</span>
-                  </button>
-                </div>
-              </div>
             </div>
           )}
 

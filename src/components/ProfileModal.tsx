@@ -325,220 +325,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </p>
           </div>
 
-          {/* Guía interactiva de la aplicación */}
-          {/* Preferencias alimentarias y de compras (Configurables) */}
-          <div className="p-3.5 rounded-2xl bg-white border border-stone-200/90 shadow-2xs space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-orange-100 text-[#FF5A1F] flex items-center justify-center text-xs shadow-2xs">
-                  <Utensils className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-xs text-stone-900 leading-tight">
-                    Preferencias de cocina
-                  </h4>
-                  <p className="text-[10px] text-stone-500">
-                    Estilo, restricciones y hábitos de compra
-                  </p>
-                </div>
-              </div>
-
-              {onOpenPreferences && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenPreferences();
-                  }}
-                  className="py-1.5 px-2.5 rounded-xl bg-[#FF5A1F] hover:bg-[#E44811] text-white font-bold text-[11px] flex items-center gap-1 shadow-2xs transition-all active:scale-95 cursor-pointer"
-                >
-                  <SlidersHorizontal className="w-3 h-3" />
-                  <span>Editar</span>
-                </button>
-              )}
-            </div>
-
-            {/* Resumen de preferencias activas */}
-            {userPreferences && (
-              <div className="space-y-2 pt-1 text-[11px]">
-                <div className="flex flex-wrap gap-1.5">
-                  {userPreferences.foodPreference && (
-                    <span className="px-2.5 py-1 rounded-lg bg-orange-50 border border-orange-200 text-[#C2410C] font-bold flex items-center gap-1">
-                      <span>🍽️</span>
-                      <span>{userPreferences.foodPreference}</span>
-                    </span>
-                  )}
-                  {userPreferences.restrictions?.filter((r) => r !== 'Ninguna').map((r) => (
-                    <span
-                      key={r}
-                      className="px-2 py-0.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[10px] font-semibold"
-                    >
-                      {r}
-                    </span>
-                  ))}
-                  {userPreferences.specialDiets?.filter((d) => d !== 'Ninguna').map((d) => (
-                    <span
-                      key={d}
-                      className="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold"
-                    >
-                      {d}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Resumen de hábitos de compra */}
-                <div className="p-2 rounded-xl bg-stone-50 border border-stone-200/80 flex items-center justify-between text-[10px] text-stone-600">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <ShoppingCart className="w-3.5 h-3.5 text-[#546538] shrink-0" />
-                    <span className="truncate">Súper: {userPreferences.shoppingFrequency || '1 vez por semana'}</span>
-                    {userPreferences.shoppingDay && (
-                      <span className="font-bold text-stone-800 shrink-0">({userPreferences.shoppingDay})</span>
-                    )}
-                  </div>
-                  <span className="font-bold text-[#FF5A1F] shrink-0 ml-1">
-                    {userPreferences.habitualShopping?.length || 0} categorías
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Términos y Condiciones & Programa opcional de datos anónimos (Punto 7) */}
-          <div className="p-3.5 rounded-2xl bg-white border border-stone-200/90 shadow-2xs space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-orange-100 text-[#FF5A1F] flex items-center justify-center text-xs shadow-2xs shrink-0">
-                  <FileText className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-xs text-stone-900 leading-tight">
-                    Términos y Condiciones
-                  </h4>
-                  <p className="text-[10px] text-stone-500">
-                    Ley 25.326 · Datos personales y programa opcional
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (onOpenTerms) {
-                    onClose();
-                    onOpenTerms();
-                  } else {
-                    setShowTermsPreview((prev) => !prev);
-                  }
-                }}
-                className="py-1.5 px-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-[11px] transition-colors cursor-pointer shrink-0"
-              >
-                {showTermsPreview ? 'Ocultar' : 'Leer'}
-              </button>
-            </div>
-
-            {showTermsPreview && (
-              <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 max-h-56 overflow-y-auto space-y-3 text-[11px] text-stone-700 leading-relaxed">
-                {TERMS_AND_CONDITIONS_SECTIONS.map((sec) => (
-                  <div key={sec.number} className="space-y-1">
-                    <p className="font-bold text-stone-900">{sec.title}</p>
-                    {sec.paragraphs?.map((p, idx) => (
-                      <p key={idx}>{p}</p>
-                    ))}
-                    {sec.bullets && (
-                      <ul className="space-y-0.5 pl-1">
-                        {sec.bullets.map((b, idx) => (
-                          <li key={idx}>• {b}</li>
-                        ))}
-                      </ul>
-                    )}
-                    {sec.subsection && (
-                      <div className="p-2 rounded-lg bg-orange-50/70 border border-orange-200/80 space-y-1 mt-1">
-                        <p className="font-bold text-[#C2410C]">{sec.subsection.title}</p>
-                        <ul className="space-y-0.5 pl-1">
-                          {sec.subsection.bullets.map((sb, idx) => (
-                            <li key={idx}>• {sb}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Programa opcional Punto 7: "¿Querés ayudar a que NONA sea gratis?" */}
-            <div className="p-2.5 rounded-xl bg-orange-50/60 border border-orange-200/80 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-[11px] text-stone-900">
-                  Programa opcional "¿Querés ayudar a que NONA sea gratis?"
-                </span>
-                <span className="text-[9px] font-bold uppercase tracking-wider bg-white text-[#546538] border border-stone-200 px-1.5 py-0.5 rounded-full shrink-0">
-                  Voluntario
-                </span>
-              </div>
-              <p className="text-[10px] text-stone-600 leading-snug">
-                Datos agregados y anonimizados sin tu nombre ni datos que te identifiquen. Podés otorgar o revocar tu consentimiento cuando quieras desde acá (Punto 7).
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (onSavePreferences && userPreferences) {
-                      onSavePreferences({
-                        ...userPreferences,
-                        dataSharingConsent: true,
-                      });
-                    }
-                  }}
-                  className={`p-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                    userPreferences?.dataSharingConsent === true
-                      ? 'bg-[#FF5A1F] text-white border-2 border-[#FF5A1F] shadow-xs'
-                      : 'bg-white hover:bg-orange-50 text-stone-700 border-2 border-stone-200'
-                  }`}
-                >
-                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span className="leading-tight">Sí, acepto</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (onSavePreferences && userPreferences) {
-                      onSavePreferences({
-                        ...userPreferences,
-                        dataSharingConsent: false,
-                      });
-                    }
-                  }}
-                  className={`p-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                    userPreferences?.dataSharingConsent === false
-                      ? 'bg-stone-800 text-white border-2 border-stone-800 shadow-xs'
-                      : 'bg-white hover:bg-stone-100 text-stone-700 border-2 border-stone-200'
-                  }`}
-                >
-                  <X className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span className="leading-tight">No, gracias</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Botón para ver mini tutorial de cómo usar la app */}
-            {onOpenTutorial && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenTutorial();
-                }}
-                className="w-full py-2 px-3 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-700 font-bold text-[11px] flex items-center justify-center gap-2 transition-colors cursor-pointer mt-1"
-              >
-                <BookOpen className="w-3.5 h-3.5 text-[#FF5A1F]" />
-                <span>Ver mini tutorial de cómo usar la app</span>
-              </button>
-            )}
-          </div>
-
           {/* Household members & Family Sharing Code */}
           <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#FAF8F5] to-[#F5F0E8] border border-amber-200/80 space-y-3.5 shadow-2xs">
             
@@ -896,6 +682,83 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
           </div>
 
+          {/* Preferencias alimentarias y de compras (Configurables) */}
+          <div className="p-3.5 rounded-2xl bg-white border border-stone-200/90 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-orange-100 text-[#FF5A1F] flex items-center justify-center text-xs shadow-2xs">
+                  <Utensils className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-xs text-stone-900 leading-tight">
+                    Preferencias de cocina
+                  </h4>
+                  <p className="text-[10px] text-stone-500">
+                    Estilo, restricciones y hábitos de compra
+                  </p>
+                </div>
+              </div>
+
+              {onOpenPreferences && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenPreferences();
+                  }}
+                  className="py-1.5 px-2.5 rounded-xl bg-[#FF5A1F] hover:bg-[#E44811] text-white font-bold text-[11px] flex items-center gap-1 shadow-2xs transition-all active:scale-95 cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-3 h-3" />
+                  <span>Editar</span>
+                </button>
+              )}
+            </div>
+
+            {/* Resumen de preferencias activas */}
+            {userPreferences && (
+              <div className="space-y-2 pt-1 text-[11px]">
+                <div className="flex flex-wrap gap-1.5">
+                  {userPreferences.foodPreference && (
+                    <span className="px-2.5 py-1 rounded-lg bg-orange-50 border border-orange-200 text-[#C2410C] font-bold flex items-center gap-1">
+                      <span>🍽️</span>
+                      <span>{userPreferences.foodPreference}</span>
+                    </span>
+                  )}
+                  {userPreferences.restrictions?.filter((r) => r !== 'Ninguna').map((r) => (
+                    <span
+                      key={r}
+                      className="px-2 py-0.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[10px] font-semibold"
+                    >
+                      {r}
+                    </span>
+                  ))}
+                  {userPreferences.specialDiets?.filter((d) => d !== 'Ninguna').map((d) => (
+                    <span
+                      key={d}
+                      className="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold"
+                    >
+                      {d}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Resumen de hábitos de compra */}
+                <div className="p-2 rounded-xl bg-stone-50 border border-stone-200/80 flex items-center justify-between text-[10px] text-stone-600">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <ShoppingCart className="w-3.5 h-3.5 text-[#546538] shrink-0" />
+                    <span className="truncate">Súper: {userPreferences.shoppingFrequency || '1 vez por semana'}</span>
+                    {userPreferences.shoppingDay && (
+                      <span className="font-bold text-stone-800 shrink-0">({userPreferences.shoppingDay})</span>
+                    )}
+                  </div>
+                  <span className="font-bold text-[#FF5A1F] shrink-0 ml-1">
+                    {userPreferences.habitualShopping?.length || 0} categorías
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Reset Fridge Action */}
           <div className="pt-2 border-t border-stone-100">
             <div className="p-3.5 rounded-2xl bg-rose-50/50 border border-rose-200/70 space-y-2.5">
@@ -958,6 +821,60 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Términos y Condiciones */}
+          <div className="p-3.5 rounded-2xl bg-white border border-stone-200/90 shadow-2xs space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-orange-100 text-[#FF5A1F] flex items-center justify-center text-xs shadow-2xs shrink-0">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-xs text-stone-900 leading-tight">
+                    Términos y Condiciones
+                  </h4>
+                  <p className="text-[10px] text-stone-500">
+                    Condiciones de uso y Ley 25.326
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (onOpenTerms) {
+                    onClose();
+                    onOpenTerms();
+                  } else {
+                    setShowTermsPreview((prev) => !prev);
+                  }
+                }}
+                className="py-1.5 px-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-[11px] transition-colors cursor-pointer shrink-0"
+              >
+                {showTermsPreview ? 'Ocultar' : 'Leer'}
+              </button>
+            </div>
+
+            {showTermsPreview && (
+              <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 max-h-56 overflow-y-auto space-y-3 text-[11px] text-stone-700 leading-relaxed">
+                {TERMS_AND_CONDITIONS_SECTIONS.map((sec) => (
+                  <div key={sec.number} className="space-y-1">
+                    <p className="font-bold text-stone-900">{sec.title}</p>
+                    {sec.paragraphs?.map((p, idx) => (
+                      <p key={idx}>{p}</p>
+                    ))}
+                    {sec.bullets && (
+                      <ul className="space-y-0.5 pl-1">
+                        {sec.bullets.map((b, idx) => (
+                          <li key={idx}>• {b}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="pt-1 text-stone-500 text-[11px] flex items-center gap-1.5">
