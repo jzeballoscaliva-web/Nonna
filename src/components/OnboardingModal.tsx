@@ -20,6 +20,7 @@ import {
   Users,
   Camera,
   Info,
+  FileText,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -32,6 +33,7 @@ import {
   ShoppingDay,
 } from '../types';
 import { DEFAULT_USER_PREFERENCES } from '../data/mockData';
+import { TERMS_AND_CONDITIONS_SECTIONS } from '../data/termsData';
 import { NonnaLogo } from './NonnaLogo';
 
 interface OnboardingModalProps {
@@ -40,7 +42,7 @@ interface OnboardingModalProps {
   initialPreferences?: UserPreferences;
   onSavePreferences?: (prefs: UserPreferences) => void;
   isEditing?: boolean;
-  initialPhase?: 'preferences' | 'consent' | 'tutorial';
+  initialPhase?: 'preferences' | 'terms' | 'tutorial';
 }
 
 const FOOD_PREFERENCES: {
@@ -173,8 +175,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   isEditing = false,
   initialPhase,
 }) => {
-  // Screen phase: 'preferences' (steps 0-3), 'consent' (step 4), 'tutorial' (steps 0-3)
-  const [phase, setPhase] = useState<'preferences' | 'consent' | 'tutorial'>('preferences');
+  // Screen phase: 'preferences' (steps 0-3), 'terms' (Términos y Condiciones), 'tutorial' (steps 0-3)
+  const [phase, setPhase] = useState<'preferences' | 'terms' | 'tutorial'>('preferences');
   const [currentStep, setCurrentStep] = useState(0);
   const [tutorialStep, setTutorialStep] = useState(0);
 
@@ -182,10 +184,14 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const [prefs, setPrefs] = useState<UserPreferences>(() => {
     return initialPreferences || DEFAULT_USER_PREFERENCES;
   });
+  const [termsAccepted, setTermsAccepted] = useState<boolean>(() => {
+    return Boolean(initialPreferences?.termsAccepted);
+  });
 
   useEffect(() => {
     if (initialPreferences) {
       setPrefs(initialPreferences);
+      setTermsAccepted(Boolean(initialPreferences.termsAccepted));
     }
   }, [initialPreferences, isOpen]);
 
@@ -208,7 +214,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const progressPercent =
     phase === 'preferences'
       ? Math.round(((currentStep + 1) / (totalPreferenceSteps + 1)) * 100)
-      : phase === 'consent'
+      : phase === 'terms'
       ? 100
       : Math.round(((tutorialStep + 1) / TUTORIAL_SLIDES.length) * 100);
 
@@ -291,8 +297,15 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     if (currentStep < totalPreferenceSteps - 1) {
       setCurrentStep((prev) => prev + 1);
     } else {
-      // Completed all preferences -> Proceed to Consent Step!
-      setPhase('consent');
+      if (isEditing) {
+        handleFinalFinish({
+          ...prefs,
+          termsAccepted: true,
+        });
+      } else {
+        // Completed all preferences -> Proceed to Términos y Condiciones!
+        setPhase('terms');
+      }
     }
   };
 
@@ -306,24 +319,32 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     if (currentStep < totalPreferenceSteps - 1) {
       setCurrentStep((prev) => prev + 1);
     } else {
-      setPhase('consent');
+      if (isEditing) {
+        handleFinalFinish({
+          ...prefs,
+          termsAccepted: true,
+        });
+      } else {
+        setPhase('terms');
+      }
     }
   };
 
-  // Handling user choice in Consent Step
-  const handleConsentChoice = (agreed: boolean) => {
-    const updated = {
+  // Handling acceptance of Terms & Conditions + optional anonymous data program
+  const handleAcceptTermsAndContinue = () => {
+    if (!termsAccepted) return;
+    const updated: UserPreferences = {
       ...prefs,
-      dataSharingConsent: agreed,
+      termsAccepted: true,
+      dataSharingConsent: prefs.dataSharingConsent ?? false,
     };
     setPrefs(updated);
     savePreferencesToStorage(updated);
 
     if (isEditing) {
-      // In editing mode, save and close or offer tutorial
       handleFinalFinish(updated);
     } else {
-      // In first-time onboarding, advance directly to the mini tutorial
+      // Advance directly to the mini tutorial
       setPhase('tutorial');
       setTutorialStep(0);
     }
@@ -342,7 +363,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     if (tutorialStep > 0) {
       setTutorialStep((prev) => prev - 1);
     } else {
-      setPhase('consent');
+      setPhase('terms');
     }
   };
 
@@ -396,8 +417,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <span className="text-[11px] font-black uppercase tracking-wider text-[#FF5A1F]">
                 {phase === 'tutorial'
                   ? 'Tutorial NONNA'
-                  : phase === 'consent'
-                  ? 'Financiamiento & Privacidad'
+                  : phase === 'terms'
+                  ? 'Términos y Condiciones'
                   : isEditing
                   ? 'Preferencias de cocina'
                   : 'Bienvenido a NONNA'}
@@ -406,22 +427,21 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
             <div className="flex items-center gap-2">
               {/* Omitir button: available on all preference steps & tutorial */}
-              <button
-                type="button"
-                onClick={() => {
-                  if (phase === 'preferences') {
-                    handleSkipPreferenceStep();
-                  } else if (phase === 'consent') {
-                    // Default to false if skipped on consent and advance to tutorial
-                    handleConsentChoice(false);
-                  } else {
-                    handleFinalFinish();
-                  }
-                }}
-                className="text-xs font-bold text-stone-400 hover:text-stone-700 px-2.5 py-1 rounded-lg hover:bg-stone-100 transition-colors cursor-pointer"
-              >
-                {phase === 'tutorial' ? 'Omitir tutorial' : 'Omitir'}
-              </button>
+              {phase !== 'terms' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (phase === 'preferences') {
+                      handleSkipPreferenceStep();
+                    } else {
+                      handleFinalFinish();
+                    }
+                  }}
+                  className="text-xs font-bold text-stone-400 hover:text-stone-700 px-2.5 py-1 rounded-lg hover:bg-stone-100 transition-colors cursor-pointer"
+                >
+                  {phase === 'tutorial' ? 'Omitir tutorial' : 'Omitir'}
+                </button>
+              )}
               {isEditing && (
                 <button
                   type="button"
@@ -440,7 +460,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             <div className="flex items-center justify-between text-[11px] font-semibold text-stone-500">
               <span>
                 {phase === 'preferences' && `Paso ${currentStep + 1} de ${totalPreferenceSteps}`}
-                {phase === 'consent' && 'Consentimiento de datos'}
+                {phase === 'terms' && 'Términos y Condiciones'}
                 {phase === 'tutorial' && `Tutorial ${tutorialStep + 1} de ${TUTORIAL_SLIDES.length}`}
               </span>
               <span className="font-bold text-[#546538]">
@@ -448,7 +468,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 {phase === 'preferences' && currentStep === 1 && 'Restricciones'}
                 {phase === 'preferences' && currentStep === 2 && 'Dietas especiales'}
                 {phase === 'preferences' && currentStep === 3 && 'Hábitos de compra'}
-                {phase === 'consent' && 'NONNA Gratis'}
+                {phase === 'terms' && 'Lectura y aceptación'}
                 {phase === 'tutorial' && TUTORIAL_SLIDES[tutorialStep].title}
               </span>
             </div>
@@ -774,91 +794,151 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           )}
 
           {/* ========================================================= */}
-          {/* FASE 2: CONSENTIMIENTO ("¿Quéres ayudar a que NONNA sea gratis?") */}
+          {/* FASE 2: TÉRMINOS Y CONDICIONES                            */}
           {/* ========================================================= */}
-          {phase === 'consent' && (
-            <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-200">
-              
+          {phase === 'terms' && (
+            <div className="space-y-3.5 animate-in fade-in slide-in-from-right-4 duration-200">
               {/* Badge & Title */}
-              <div className="text-center sm:text-left">
-                <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-[#FF5A1F] bg-[#FFF0EB] border border-[#FF5A1F]/20 px-2.5 py-0.5 rounded-full mb-2">
-                  <ShieldCheck className="w-3 h-3 text-[#FF5A1F]" />
-                  <span>Transparencia y Privacidad</span>
+              <div>
+                <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-[#FF5A1F] bg-[#FFF0EB] border border-[#FF5A1F]/20 px-2.5 py-0.5 rounded-full mb-1.5">
+                  <FileText className="w-3 h-3 text-[#FF5A1F]" />
+                  <span>Términos y Condiciones</span>
                 </span>
-                
+
                 <h3
                   id="onboarding-flow-title"
-                  className="font-display text-xl sm:text-2xl font-bold text-stone-900 leading-snug"
+                  className="font-display text-xl font-bold text-stone-900 leading-snug"
                 >
-                  ¿Quéres ayudar a que NONNA sea gratis?
+                  Términos y Condiciones de uso
                 </h3>
+                <p className="text-xs text-stone-600 mt-0.5">
+                  Revisá y aceptá los términos antes de comenzar a usar la app.
+                </p>
               </div>
 
-              {/* Main Explanation Card */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#EFE7D8] shadow-sm space-y-3.5 text-stone-700">
-                
-                {/* Paragraph 1 */}
-                <p className="text-xs sm:text-sm leading-relaxed text-stone-800">
-                  Podemos compartir información sobre tus hábitos de compra (por ejemplo, qué categorías de productos comprás y con qué frecuencia) con empresas. Esto en parte es lo que financia la app.
-                </p>
+              {/* Scrollable Legal Document Container (13 puntos completos) */}
+              <div className="p-4 rounded-2xl bg-white border border-[#EFE7D8] shadow-xs max-h-[38vh] overflow-y-auto space-y-4 text-xs text-stone-700 leading-relaxed">
+                {TERMS_AND_CONDITIONS_SECTIONS.map((sec) => (
+                  <div key={sec.number} className="space-y-1.5">
+                    <h4 className="font-bold text-stone-900 text-xs sm:text-[13px]">
+                      {sec.title}
+                    </h4>
 
-                {/* Highlighted Anonymous notice: [Tus datos se comparten de forma anónima, sin tu nombre ni datos que te identifiquen.] */}
-                <div className="p-3.5 rounded-xl bg-orange-50/70 border border-orange-200/90 text-[#C2410C] text-xs font-semibold leading-relaxed flex items-start gap-2.5">
-                  <Lock className="w-4 h-4 text-[#FF5A1F] shrink-0 mt-0.5" />
-                  <span>
-                    [Tus datos se comparten de forma anónima, sin tu nombre ni datos que te identifiquen.]
+                    {sec.paragraphs?.map((p, pIdx) => (
+                      <p key={pIdx} className="text-stone-700 leading-relaxed">
+                        {p}
+                      </p>
+                    ))}
+
+                    {sec.bullets && (
+                      <ul className="space-y-1 pl-1">
+                        {sec.bullets.map((b, bIdx) => (
+                          <li key={bIdx} className="flex items-start gap-1.5 text-stone-700">
+                            <span className="text-[#FF5A1F] font-bold shrink-0">•</span>
+                            <span>{b}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {sec.subsection && (
+                      <div className="mt-2 p-3 rounded-xl bg-orange-50/60 border border-orange-200/80 space-y-1.5">
+                        <h5 className="font-bold text-[#C2410C] text-xs">
+                          {sec.subsection.title}
+                        </h5>
+                        <ul className="space-y-1 pl-1">
+                          {sec.subsection.bullets.map((sb, sbIdx) => (
+                            <li key={sbIdx} className="flex items-start gap-1.5 text-stone-700">
+                              <span className="text-[#FF5A1F] font-bold shrink-0">•</span>
+                              <span>{sb}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Checkbox obligatorio de aceptación de Términos y Condiciones */}
+              <button
+                type="button"
+                onClick={() => setTermsAccepted((prev) => !prev)}
+                className={`w-full p-3 rounded-2xl text-left border-2 transition-all flex items-start gap-3 cursor-pointer active:scale-99 ${
+                  termsAccepted
+                    ? 'bg-white border-[#546538] shadow-xs ring-2 ring-[#546538]/15'
+                    : 'bg-white border-stone-300 hover:border-[#FF5A1F]/60'
+                }`}
+              >
+                <div
+                  className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 mt-0.5 transition-colors ${
+                    termsAccepted
+                      ? 'bg-[#546538] border-[#546538] text-white'
+                      : 'border-stone-300 bg-stone-50'
+                  }`}
+                >
+                  {termsAccepted && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                </div>
+                <div className="text-xs leading-snug">
+                  <span className="font-bold text-stone-900 block">
+                    Acepto los Términos y Condiciones y la Política de Privacidad
+                  </span>
+                  <span className="text-[11px] text-stone-500">
+                    Incluye el tratamiento de preferencias alimentarias y restricciones indicadas para adaptar recetas y avisos.
                   </span>
                 </div>
+              </button>
 
-                {/* Paragraph 2: Es opcional */}
-                <p className="text-xs sm:text-sm leading-relaxed text-stone-600">
-                  Es opcional: podés usar la app igual si no aceptás y también podés cambiar de opinión cuando quieras.
+              {/* Programa opcional Punto 7: "¿Querés ayudar a que NONA sea gratis?" */}
+              <div className="p-3 rounded-2xl bg-white/90 border border-[#EFE7D8] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-xs text-stone-800">
+                    Programa opcional: "¿Querés ayudar a que NONA sea gratis?"
+                  </span>
+                  <span className="text-[10px] font-bold text-[#546538] bg-[#F0F4E8] px-2 py-0.5 rounded-full shrink-0">
+                    Voluntario
+                  </span>
+                </div>
+                <p className="text-[11px] text-stone-500 leading-snug">
+                  Datos agregados y anónimos sin tu nombre (Punto 7). Podés cambiarlo cuando quieras desde Configuración.
                 </p>
-
-                {/* Nonna Note */}
-                <div className="pt-1 border-t border-stone-100 flex items-center gap-2 text-[11px] text-stone-500">
-                  <span className="text-base">👵</span>
-                  <span>En NONNA cuidamos tu confianza con total transparencia desde el primer día.</span>
-                </div>
-              </div>
-
-              {/* Action Buttons: mismo tamaño y peso visual */}
-              <div className="space-y-2 pt-2">
-                <div className="text-[11px] font-bold text-stone-500 uppercase tracking-wider text-center sm:text-left px-1">
-                  Elegí una opción:
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* Botón 1: Sí, acepto compartir mis datos */}
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => handleConsentChoice(true)}
-                    className={`p-3.5 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm active:scale-98 ${
+                    onClick={() =>
+                      setPrefs((prev) => ({
+                        ...prev,
+                        dataSharingConsent: true,
+                      }))
+                    }
+                    className={`p-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer border-2 ${
                       prefs.dataSharingConsent === true
-                        ? 'bg-[#FF5A1F] text-white ring-2 ring-[#FF5A1F]/30 border-2 border-[#FF5A1F]'
-                        : 'bg-white hover:bg-orange-50/80 text-stone-800 hover:text-[#FF5A1F] border-2 border-stone-300 hover:border-[#FF5A1F]'
+                        ? 'bg-[#FF5A1F] text-white border-[#FF5A1F] shadow-xs'
+                        : 'bg-white hover:bg-orange-50 text-stone-800 border-stone-200 hover:border-[#FF5A1F]'
                     }`}
                   >
-                    <Check className="w-4 h-4 text-[#FF5A1F] stroke-[2.5]" />
-                    <span className="text-center leading-snug">Sí, acepto compartir mis datos</span>
+                    <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                    <span>Sí, acepto</span>
                   </button>
-
-                  {/* Botón 2: No, gracias (mismo tamaño y peso visual) */}
                   <button
                     type="button"
-                    onClick={() => handleConsentChoice(false)}
-                    className={`p-3.5 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm active:scale-98 ${
+                    onClick={() =>
+                      setPrefs((prev) => ({
+                        ...prev,
+                        dataSharingConsent: false,
+                      }))
+                    }
+                    className={`p-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer border-2 ${
                       prefs.dataSharingConsent === false
-                        ? 'bg-stone-800 text-white ring-2 ring-stone-400 border-2 border-stone-800'
-                        : 'bg-white hover:bg-stone-100 text-stone-800 border-2 border-stone-300 hover:border-stone-400'
+                        ? 'bg-stone-800 text-white border-stone-800 shadow-xs'
+                        : 'bg-white hover:bg-stone-100 text-stone-800 border-stone-200 hover:border-stone-400'
                     }`}
                   >
-                    <X className="w-4 h-4 text-stone-500 stroke-[2.5]" />
-                    <span className="text-center leading-snug">No, gracias</span>
+                    <X className="w-3.5 h-3.5 stroke-[2.5]" />
+                    <span>No, gracias</span>
                   </button>
                 </div>
               </div>
-
             </div>
           )}
 
@@ -1010,59 +1090,67 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             ) : (
               <div className="w-16" />
             )
-          ) : phase === 'consent' ? (
-            <button
-              type="button"
-              onClick={() => {
-                setPhase('preferences');
-                setCurrentStep(totalPreferenceSteps - 1);
-              }}
-              className="py-2.5 px-3.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer active:scale-95"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>Atrás</span>
-            </button>
-          ) : (
-            tutorialStep > 0 ? (
+          ) : phase === 'terms' ? (
+            isEditing ? (
               <button
                 type="button"
-                onClick={handlePrevTutorial}
+                onClick={onClose}
                 className="py-2.5 px-3.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer active:scale-95"
               >
                 <ChevronLeft className="w-4 h-4" />
-                <span>Atrás</span>
+                <span>Volver</span>
               </button>
             ) : (
               <button
                 type="button"
-                onClick={() => setPhase('consent')}
+                onClick={() => {
+                  setPhase('preferences');
+                  setCurrentStep(totalPreferenceSteps - 1);
+                }}
                 className="py-2.5 px-3.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer active:scale-95"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>Atrás</span>
               </button>
             )
+          ) : tutorialStep > 0 ? (
+            <button
+              type="button"
+              onClick={handlePrevTutorial}
+              className="py-2.5 px-3.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer active:scale-95"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Atrás</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPhase('terms')}
+              className="py-2.5 px-3.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer active:scale-95"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Atrás</span>
+            </button>
           )}
 
           {/* Right Action buttons */}
           <div className="flex items-center gap-2">
-            
-            {/* Omitir button */}
-            <button
-              type="button"
-              onClick={() => {
-                if (phase === 'preferences') {
-                  handleSkipPreferenceStep();
-                } else if (phase === 'consent') {
-                  handleConsentChoice(false);
-                } else {
-                  handleFinalFinish();
-                }
-              }}
-              className="py-2.5 px-3 rounded-xl text-stone-500 hover:text-stone-800 font-bold text-xs transition-colors cursor-pointer"
-            >
-              {phase === 'tutorial' ? 'Omitir' : 'Omitir paso'}
-            </button>
+            {/* Omitir button (not shown on mandatory terms acceptance) */}
+            {phase !== 'terms' && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (phase === 'preferences') {
+                    handleSkipPreferenceStep();
+                  } else {
+                    handleFinalFinish();
+                  }
+                }}
+                className="py-2.5 px-3 rounded-xl text-stone-500 hover:text-stone-800 font-bold text-xs transition-colors cursor-pointer"
+              >
+                {phase === 'tutorial' ? 'Omitir' : 'Omitir paso'}
+              </button>
+            )}
 
             {/* Main Forward / Siguiente button */}
             {phase === 'preferences' && (
@@ -1071,18 +1159,23 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 onClick={handleNextPreference}
                 className="py-2.5 px-4 rounded-xl bg-[#FF5A1F] hover:bg-[#E44811] text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-[#FF5A1F]/20 transition-all cursor-pointer active:scale-95"
               >
-                <span>{currentStep === totalPreferenceSteps - 1 ? 'Siguiente' : 'Siguiente'}</span>
+                <span>
+                  {currentStep === totalPreferenceSteps - 1 && isEditing
+                    ? 'Guardar cambios'
+                    : 'Siguiente'}
+                </span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             )}
 
-            {phase === 'consent' && (
+            {phase === 'terms' && (
               <button
                 type="button"
-                onClick={() => handleConsentChoice(prefs.dataSharingConsent ?? false)}
-                className="py-2.5 px-4 rounded-xl bg-[#FF5A1F] hover:bg-[#E44811] text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-[#FF5A1F]/20 transition-all cursor-pointer active:scale-95"
+                disabled={!termsAccepted}
+                onClick={handleAcceptTermsAndContinue}
+                className="py-2.5 px-4 rounded-xl bg-[#FF5A1F] hover:bg-[#E44811] disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-[#FF5A1F]/20 transition-all cursor-pointer active:scale-95"
               >
-                <span>Continuar</span>
+                <span>{isEditing ? 'Guardar' : 'Aceptar y continuar'}</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             )}
@@ -1101,7 +1194,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 <ChevronRight className="w-4 h-4" />
               </button>
             )}
-
           </div>
         </div>
 

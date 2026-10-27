@@ -89,7 +89,7 @@ export default function App() {
     return false;
   });
   const [isOnboardingEditing, setIsOnboardingEditing] = useState(false);
-  const [onboardingPhase, setOnboardingPhase] = useState<'preferences' | 'consent' | 'tutorial'>('preferences');
+  const [onboardingPhase, setOnboardingPhase] = useState<'preferences' | 'terms' | 'tutorial'>('preferences');
 
   // User dietary & shopping preferences (saved in localStorage)
   const [userPreferences, setUserPreferences] = useState<UserPreferences>(() => {
@@ -691,6 +691,11 @@ export default function App() {
           onOpenTutorial={() => {
             setIsOnboardingEditing(false);
             setOnboardingPhase('tutorial');
+            setIsOnboardingOpen(true);
+          }}
+          onOpenTerms={() => {
+            setIsOnboardingEditing(true);
+            setOnboardingPhase('terms');
             setIsOnboardingOpen(true);
           }}
         />

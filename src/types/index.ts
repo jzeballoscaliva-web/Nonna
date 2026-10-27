@@ -134,5 +134,6 @@ export interface UserPreferences {
   shoppingFrequency: ShoppingFrequency | null;
   shoppingDay: ShoppingDay | null;
   dataSharingConsent?: boolean | null;
+  termsAccepted?: boolean;
 }
 
